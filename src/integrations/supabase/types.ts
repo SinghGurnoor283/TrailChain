@@ -14,13 +14,132 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      danger_zones: {
+        Row: {
+          coordinates: Json
+          created_at: string
+          created_by: string | null
+          id: string
+          name: string
+          zone_type: string | null
+        }
+        Insert: {
+          coordinates: Json
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          name: string
+          zone_type?: string | null
+        }
+        Update: {
+          coordinates?: Json
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          name?: string
+          zone_type?: string | null
+        }
+        Relationships: []
+      }
+      profiles: {
+        Row: {
+          blockchain_id_hash: string | null
+          created_at: string
+          email: string
+          full_name: string
+          government_id_image_url: string | null
+          id: string
+          updated_at: string
+          user_id: string | null
+          verification_status: string | null
+        }
+        Insert: {
+          blockchain_id_hash?: string | null
+          created_at?: string
+          email: string
+          full_name: string
+          government_id_image_url?: string | null
+          id?: string
+          updated_at?: string
+          user_id?: string | null
+          verification_status?: string | null
+        }
+        Update: {
+          blockchain_id_hash?: string | null
+          created_at?: string
+          email?: string
+          full_name?: string
+          government_id_image_url?: string | null
+          id?: string
+          updated_at?: string
+          user_id?: string | null
+          verification_status?: string | null
+        }
+        Relationships: []
+      }
+      qr_tokens: {
+        Row: {
+          created_at: string
+          expires_at: string
+          id: string
+          token: string
+          user_id: string | null
+        }
+        Insert: {
+          created_at?: string
+          expires_at: string
+          id?: string
+          token: string
+          user_id?: string | null
+        }
+        Update: {
+          created_at?: string
+          expires_at?: string
+          id?: string
+          token?: string
+          user_id?: string | null
+        }
+        Relationships: []
+      }
+      sos_alerts: {
+        Row: {
+          created_at: string
+          id: string
+          location_lat: number | null
+          location_lng: number | null
+          message: string | null
+          status: string | null
+          user_id: string | null
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          location_lat?: number | null
+          location_lng?: number | null
+          message?: string | null
+          status?: string | null
+          user_id?: string | null
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          location_lat?: number | null
+          location_lng?: number | null
+          message?: string | null
+          status?: string | null
+          user_id?: string | null
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      generate_blockchain_hash: {
+        Args: { user_email: string }
+        Returns: string
+      }
     }
     Enums: {
       [_ in never]: never
