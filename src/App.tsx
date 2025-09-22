@@ -9,6 +9,7 @@ import Index from "./pages/Index";
 import AuthPage from "./pages/AuthPage";
 import IDUploadPage from "./pages/IDUploadPage";
 import TouristApp from "./pages/TouristApp";
+import CommandDashboard from "./pages/CommandDashboard";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -26,6 +27,7 @@ const App = () => (
               <Route path="/auth" element={<AuthPage />} />
               <Route path="/id-upload" element={<IDUploadPage />} />
               <Route path="/app" element={<TouristApp />} />
+              <Route path="/dashboard" element={<CommandDashboard />} />
               {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
               <Route path="*" element={<NotFound />} />
             </Routes>
