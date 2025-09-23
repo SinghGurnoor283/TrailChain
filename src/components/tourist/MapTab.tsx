@@ -1,7 +1,9 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useState } from 'react';
 import { MapContainer, TileLayer, Marker, Popup, Polygon } from 'react-leaflet';
 import L from 'leaflet';
 import { Card } from '@/components/ui/card';
+import { useGeofences } from '@/hooks/useGeofences';
+import { Badge } from '@/components/ui/badge';
 import 'leaflet/dist/leaflet.css';
 
 // Fix for default markers in react-leaflet
@@ -24,34 +26,39 @@ const userIcon = new L.Icon({
   iconAnchor: [12, 12],
 });
 
+// Severity colors mapping
+const severityColors = {
+  safe: { color: 'hsl(var(--primary))', fillColor: 'hsl(var(--primary))', fillOpacity: 0.2 },
+  caution: { color: '#FFA500', fillColor: '#FFA500', fillOpacity: 0.3 },
+  restricted: { color: '#FF4500', fillColor: '#FF4500', fillOpacity: 0.3 },
+  danger: { color: '#DC2626', fillColor: '#DC2626', fillOpacity: 0.4 }
+};
+
 export const MapTab: React.FC = () => {
-  // Manali coordinates (Himachal Pradesh, India)
-  const manaliCoords: [number, number] = [32.2396, 77.1887];
-  
-  // Hardcoded zone data
-  const safeZone: [number, number][] = [
-    [32.2450, 77.1800],
-    [32.2500, 77.1900],
-    [32.2480, 77.1950],
-    [32.2420, 77.1920],
-    [32.2400, 77.1850]
-  ];
+  const { geofences, loading } = useGeofences();
+  const [userLocation, setUserLocation] = useState<[number, number]>([32.2396, 77.1887]);
 
-  const cautionZone: [number, number][] = [
-    [32.2350, 77.1750],
-    [32.2400, 77.1850],
-    [32.2380, 77.1900],
-    [32.2320, 77.1880],
-    [32.2300, 77.1800]
-  ];
+  // Get user's current location
+  useEffect(() => {
+    if (navigator.geolocation) {
+      navigator.geolocation.getCurrentPosition(
+        (position) => {
+          setUserLocation([position.coords.latitude, position.coords.longitude]);
+        },
+        (error) => {
+          console.log('Location access denied, using default location');
+        }
+      );
+    }
+  }, []);
 
-  const restrictedZone: [number, number][] = [
-    [32.2250, 77.1950],
-    [32.2300, 77.2050],
-    [32.2280, 77.2100],
-    [32.2220, 77.2080],
-    [32.2200, 77.2000]
-  ];
+  // Convert geofence geometry to leaflet polygon coordinates
+  const convertGeofenceToPolygon = (geometry: any): [number, number][] => {
+    if (geometry.type === 'Polygon' && geometry.coordinates && geometry.coordinates[0]) {
+      return geometry.coordinates[0].map((coord: number[]) => [coord[1], coord[0]]); // Convert [lng, lat] to [lat, lng]
+    }
+    return [];
+  };
 
   return (
     <div className="space-y-4">
@@ -60,88 +67,82 @@ export const MapTab: React.FC = () => {
         <p className="text-sm text-muted-foreground">
           Real-time safety zones and your location
         </p>
+        {loading && (
+          <Badge variant="secondary" className="mt-2">
+            Loading zones...
+          </Badge>
+        )}
       </div>
 
       <Card className="border-border/50 overflow-hidden">
         <div className="h-96 w-full">
           <MapContainer
-            center={manaliCoords}
+            center={userLocation}
             zoom={13}
             className="w-full h-full"
-            style={{ background: '#1E1E1E' }}
+            style={{ background: 'hsl(var(--background))' }}
           >
-            {/* Dark satellite-style tiles */}
+            {/* OpenStreetMap tiles */}
             <TileLayer
-              url="https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png"
-              attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>'
+              url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+              attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
             />
             
             {/* User location marker */}
-            <Marker position={manaliCoords} icon={userIcon}>
+            <Marker position={userLocation} icon={userIcon}>
               <Popup>
                 <div className="text-center">
                   <strong>Your Location</strong><br />
-                  Manali, Himachal Pradesh<br />
-                  <span className="text-xs text-gray-500">
-                    32.2396°N, 77.1887°E
+                  Current Position<br />
+                  <span className="text-xs text-muted-foreground">
+                    {userLocation[0].toFixed(4)}°N, {userLocation[1].toFixed(4)}°E
                   </span>
                 </div>
               </Popup>
             </Marker>
 
-            {/* Safe Zone (Green) */}
-            <Polygon
-              positions={safeZone}
-              pathOptions={{
-                color: '#00F5D4',
-                fillColor: '#00F5D4',
-                fillOpacity: 0.3,
-                weight: 2
-              }}
-            >
-              <Popup>
-                <div>
-                  <strong className="text-green-600">Safe Zone</strong><br />
-                  <span className="text-xs">Tourist-friendly area with good connectivity</span>
-                </div>
-              </Popup>
-            </Polygon>
-
-            {/* Caution Zone (Orange) */}
-            <Polygon
-              positions={cautionZone}
-              pathOptions={{
-                color: '#FFA500',
-                fillColor: '#FFA500',
-                fillOpacity: 0.3,
-                weight: 2
-              }}
-            >
-              <Popup>
-                <div>
-                  <strong className="text-orange-600">Caution Zone</strong><br />
-                  <span className="text-xs">Proceed with caution, inform others of travel</span>
-                </div>
-              </Popup>
-            </Polygon>
-
-            {/* Restricted Zone (Red) */}
-            <Polygon
-              positions={restrictedZone}
-              pathOptions={{
-                color: '#FF4500',
-                fillColor: '#FF4500',
-                fillOpacity: 0.3,
-                weight: 2
-              }}
-            >
-              <Popup>
-                <div>
-                  <strong className="text-red-600">Restricted Area</strong><br />
-                  <span className="text-xs">High risk area - avoid travel</span>
-                </div>
-              </Popup>
-            </Polygon>
+            {/* Render real geofences from database */}
+            {geofences.map((geofence) => {
+              const positions = convertGeofenceToPolygon(geofence.geometry);
+              if (positions.length === 0) return null;
+              
+              const colorConfig = severityColors[geofence.severity] || severityColors.caution;
+              
+              return (
+                <Polygon
+                  key={geofence.id}
+                  positions={positions}
+                  pathOptions={{
+                    color: colorConfig.color,
+                    fillColor: colorConfig.fillColor,
+                    fillOpacity: colorConfig.fillOpacity,
+                    weight: 2
+                  }}
+                >
+                  <Popup>
+                    <div>
+                      <strong className={`text-${geofence.severity === 'safe' ? 'green' : geofence.severity === 'danger' ? 'red' : 'orange'}-600`}>
+                        {geofence.name}
+                      </strong><br />
+                      <Badge variant={geofence.severity === 'safe' ? 'default' : 'destructive'} className="text-xs mb-1">
+                        {geofence.severity.toUpperCase()} ZONE
+                      </Badge><br />
+                      <span className="text-xs text-muted-foreground">
+                        {geofence.severity === 'safe' ? 'Tourist-friendly area with good connectivity' :
+                         geofence.severity === 'caution' ? 'Proceed with caution, inform others of travel' :
+                         geofence.severity === 'restricted' ? 'High risk area - avoid travel' :
+                         'Extreme danger - prohibited area'}
+                      </span>
+                      {geofence.expires_at && (
+                        <div className="text-xs text-muted-foreground mt-1">
+                          Expires: {new Date(geofence.expires_at).toLocaleDateString()}
+                        </div>
+                      )}
+                    </div>
+                  </Popup>
+                </Polygon>
+              );
+            })}
           </MapContainer>
         </div>
       </Card>
@@ -149,22 +150,27 @@ export const MapTab: React.FC = () => {
       {/* Legend */}
       <Card className="border-border/50">
         <div className="p-4">
-          <h3 className="font-medium text-foreground mb-3">Zone Legend</h3>
+          <div className="flex items-center justify-between mb-3">
+            <h3 className="font-medium text-foreground">Zone Legend</h3>
+            <Badge variant="outline" className="text-xs">
+              {geofences.length} zones loaded
+            </Badge>
+          </div>
           <div className="space-y-2">
             <div className="flex items-center gap-3">
-              <div className="w-4 h-4 bg-primary rounded" />
+              <div className="w-4 h-4 rounded" style={{ backgroundColor: 'hsl(var(--primary))' }} />
               <span className="text-sm text-foreground">Safe Zone - Tourist friendly areas</span>
             </div>
             <div className="flex items-center gap-3">
-              <div className="w-4 h-4 bg-warning rounded" />
+              <div className="w-4 h-4 bg-orange-500 rounded" />
               <span className="text-sm text-foreground">Caution Zone - Proceed carefully</span>
             </div>
             <div className="flex items-center gap-3">
-              <div className="w-4 h-4 bg-destructive rounded" />
-              <span className="text-sm text-foreground">Restricted Area - High risk</span>
+              <div className="w-4 h-4 bg-red-600 rounded" />
+              <span className="text-sm text-foreground">Restricted/Danger Area - High risk</span>
             </div>
             <div className="flex items-center gap-3">
-              <div className="w-3 h-3 border-2 border-primary rounded-full" />
+              <div className="w-3 h-3 border-2 rounded-full" style={{ borderColor: 'hsl(var(--primary))' }} />
               <span className="text-sm text-foreground">Your current location</span>
             </div>
           </div>
