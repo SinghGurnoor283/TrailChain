@@ -156,8 +156,8 @@ export type Database = {
             foreignKeyName: "geofences_creator_id_fkey"
             columns: ["creator_id"]
             isOneToOne: false
-            referencedRelation: "users"
-            referencedColumns: ["id"]
+            referencedRelation: "profiles"
+            referencedColumns: ["user_id"]
           },
         ]
       }
