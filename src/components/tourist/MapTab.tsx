@@ -2,8 +2,9 @@ import React, { useEffect, useState } from 'react';
 import { MapContainer, TileLayer, Marker, Popup, Polygon } from 'react-leaflet';
 import L from 'leaflet';
 import { Card } from '@/components/ui/card';
-import { useGeofences } from '@/hooks/useGeofences';
 import { Badge } from '@/components/ui/badge';
+import { supabase } from '@/integrations/supabase/client';
+import { useToast } from '@/hooks/use-toast';
 import 'leaflet/dist/leaflet.css';
 
 // Fix for default markers in react-leaflet
@@ -34,9 +35,25 @@ const severityColors = {
   danger: { color: '#DC2626', fillColor: '#DC2626', fillOpacity: 0.4 }
 };
 
+interface Geofence {
+  id: string;
+  name: string;
+  geometry: {
+    type: 'Polygon';
+    coordinates: number[][][];
+  };
+  severity: 'safe' | 'caution' | 'restricted' | 'danger';
+  creator_id: string;
+  expires_at?: string;
+  active: boolean;
+  created_at: string;
+}
+
 export const MapTab: React.FC = () => {
-  const { geofences, loading } = useGeofences();
+  const [geofences, setGeofences] = useState<Geofence[]>([]);
+  const [loading, setLoading] = useState(false);
   const [userLocation, setUserLocation] = useState<[number, number]>([32.2396, 77.1887]);
+  const { toast } = useToast();
 
   // Get user's current location
   useEffect(() => {
@@ -51,6 +68,83 @@ export const MapTab: React.FC = () => {
       );
     }
   }, []);
+
+  // Fetch geofences directly in component
+  useEffect(() => {
+    const fetchGeofences = async () => {
+      setLoading(true);
+      try {
+        const { data, error } = await supabase
+          .from('geofences')
+          .select('*')
+          .eq('active', true);
+
+        if (error) {
+          throw error;
+        }
+
+        // Convert the data to proper format
+        const typedGeofences: Geofence[] = (data || []).map(item => ({
+          ...item,
+          geometry: item.geometry as Geofence['geometry'],
+          severity: item.severity as Geofence['severity']
+        }));
+
+        setGeofences(typedGeofences);
+      } catch (error) {
+        console.error('Error fetching geofences:', error);
+        toast({
+          variant: "destructive",
+          title: "Failed to load safety zones",
+          description: "Using default zones for demo"
+        });
+        
+        // Set fallback demo zones
+        setGeofences([
+          {
+            id: 'demo-safe',
+            name: 'Safe Tourist Zone',
+            geometry: {
+              type: 'Polygon',
+              coordinates: [[[77.1800, 32.2450], [77.1900, 32.2500], [77.1950, 32.2480], [77.1920, 32.2420], [77.1850, 32.2400], [77.1800, 32.2450]]]
+            },
+            severity: 'safe',
+            creator_id: 'demo',
+            active: true,
+            created_at: new Date().toISOString()
+          },
+          {
+            id: 'demo-caution',
+            name: 'Caution Area',
+            geometry: {
+              type: 'Polygon',
+              coordinates: [[[77.1750, 32.2350], [77.1850, 32.2400], [77.1900, 32.2380], [77.1880, 32.2320], [77.1800, 32.2300], [77.1750, 32.2350]]]
+            },
+            severity: 'caution',
+            creator_id: 'demo',
+            active: true,
+            created_at: new Date().toISOString()
+          },
+          {
+            id: 'demo-restricted',
+            name: 'Restricted Zone',
+            geometry: {
+              type: 'Polygon',
+              coordinates: [[[77.1950, 32.2250], [77.2050, 32.2300], [77.2100, 32.2280], [77.2080, 32.2220], [77.2000, 32.2200], [77.1950, 32.2250]]]
+            },
+            severity: 'restricted',
+            creator_id: 'demo',
+            active: true,
+            created_at: new Date().toISOString()
+          }
+        ]);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchGeofences();
+  }, [toast]);
 
   // Convert geofence geometry to leaflet polygon coordinates
   const convertGeofenceToPolygon = (geometry: any): [number, number][] => {
